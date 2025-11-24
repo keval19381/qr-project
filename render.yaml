@@ -1,0 +1,16 @@
+services:
+  # Backend Flask API
+  - type: web
+    name: qr-attendance-system
+    env: python
+    plan: free
+    buildCommand: |
+      chmod +x backend/build.sh
+      cd backend && ./build.sh
+    startCommand: cd backend && gunicorn app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.9.0
+      - key: RENDER
+        value: "true"
+    autoDeploy: true 

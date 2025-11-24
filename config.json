@@ -1,0 +1,26 @@
+{
+  "app": {
+    "name": "UNI-CORE Attendance System",
+    "version": "1.0.0"
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 5000,
+    "debug": true
+  },
+  "attendance": {
+    "start_time": "08:00",
+    "late_cutoff": "08:15"
+  },
+  "data": {
+    "attendance_file": "data/attendance_logs.csv",
+    "qr_codes_dir": "qr_generator/qr_codes",
+    "student_list": "qr_generator/student_list.csv",
+    "default_class_size": 40
+  },
+  "security": {
+    "enable_auth": false,
+    "admin_username": "admin",
+    "admin_password_hash": "change_this_in_production"
+  }
+} 

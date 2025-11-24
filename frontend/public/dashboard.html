@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SJC Attendance - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- HTML5 QR Code Scanner library -->
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .card {
+            background-color: #1e1e1e;
+            border-radius: 0.5rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn {
+            background-color: #8e44ad;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.375rem;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 600;
+        }
+        .btn:hover {
+            background-color: #9b59b6;
+        }
+        input[type="date"] {
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 0.375rem;
+            color: #e0e0e0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #444;
+        }
+        th {
+            background-color: #333;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #9b59b6;
+        }
+        .nav-link {
+            color: #e0e0e0;
+            margin-left: 1.5rem;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .nav-link:hover {
+            color: #9b59b6;
+        }
+        .status-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .status-on-time {
+            background-color: #10b981;
+            color: #fff;
+        }
+        .status-late {
+            background-color: #f59e0b;
+            color: #fff;
+        }
+        .status-very-late {
+            background-color: #ef4444;
+            color: #fff;
+        }
+        .status-already-marked {
+            background-color: #6b7280;
+            color: #fff;
+        }
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background-color: #272727;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .stat-label {
+            font-size: 0.875rem;
+            color: #9ca3af;
+        }
+        .chart-container {
+            height: 300px;
+            margin-bottom: 2rem;
+        }
+        #scanner-container {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .scanner-overlay {
+            position: relative;
+            border: 2px solid #8e44ad;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .scanner-crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            border-radius: 0.5rem;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .result {
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-top: 1.5rem;
+        }
+        .result-success {
+            background-color: rgba(16, 185, 129, 0.2);
+            border: 1px solid #10b981;
+        }
+        .result-error {
+            background-color: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+        }
+        .recent-scans {
+            margin-top: 2rem;
+        }
+        @keyframes scanning {
+            0% {
+                border-color: rgba(142, 68, 173, 0.5);
+            }
+            50% {
+                border-color: rgba(142, 68, 173, 1);
+            }
+            100% {
+                border-color: rgba(142, 68, 173, 0.5);
+            }
+        }
+        .scanning {
+            animation: scanning 1.5s infinite;
+        }
+        /* Tabs styling */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #444;
+            margin-bottom: 1.5rem;
+        }
+        .tab-item {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .tab-item.active {
+            border-bottom: 2px solid #8e44ad;
+            color: #8e44ad;
+            font-weight: 600;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">SJC Attendance</div>
+            <nav>
+                <a href="/" class="nav-link">Home</a>
+                <a href="/scanner" class="nav-link">Scanner</a>
+                <a href="/dashboard" class="nav-link">Dashboard</a>
+            </nav>
+        </header>
+
+        <main>
+        <!-- Tabs Navigation -->
+        <div class="tabs">
+                <div class="tab-item active" onclick="switchTab('dashboard', event)">Dashboard</div>
+                <div class="tab-item" onclick="switchTab('scanner-tab', event)">Scan QR</div>
+                <div class="tab-item" onclick="switchTab('settings', event)">Settings</div>
+        </div>
+
+            <!-- Dashboard Content -->
+            <div id="dashboard" class="tab-content active">
+            <div class="card">
+                    <h2 class="text-2xl font-bold mb-4">Today's Attendance</h2>
+                    <input type="date" id="date-picker">
+                    <div class="stats-container" id="stats-cards">
+                        <!-- Stat cards will be loaded here -->
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="text-xl font-semibold mb-4">Attendance Status Distribution</h3>
+                            <div class="chart-container">
+                                <canvas id="attendance-chart"></canvas>
+                    </div>
+                </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-4">Attendance by Class</h3>
+                <div class="chart-container">
+                                <canvas id="class-chart"></canvas>
+                </div>
+            </div>
+        </div>
+                </div>
+                <div class="card">
+                    <h2 class="text-2xl font-bold mb-4">Attendance Log</h2>
+                    <!-- Search Bar -->
+                    <div class="flex items-center space-x-2 mb-4">
+                        <input type="text" id="search-input" class="w-full p-2 bg-gray-700 rounded" placeholder="Search by Student ID or Name...">
+                        <button id="search-btn" class="btn">Search</button>
+                        <button id="clear-search-btn" class="btn bg-gray-600 hover:bg-gray-700">Clear</button>
+                        <button id="download-search-btn" class="btn bg-green-600 hover:bg-green-700 hidden">Download Results</button>
+                    </div>
+                <div class="overflow-x-auto">
+                    <table id="attendance-table">
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Class</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                            <tbody>
+                                <!-- Data will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+            <!-- Scanner Content -->
+        <div id="scanner-tab" class="tab-content">
+            <div class="card">
+                    <h2 class="text-2xl font-bold mb-6 text-center">QR Code Scanner</h2>
+                    <div id="scanner-container" class="scanner-overlay">
+                        <div id="qr-reader" class="w-full"></div>
+                        <div class="scanner-crosshair"></div>
+                    </div>
+                    <div id="scan-result" class="mt-4"></div>
+                    <div class="recent-scans">
+                        <h3 class="text-xl font-semibold mb-4">Recent Scans</h3>
+                        <ul id="recent-scans-list"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Content -->
+            <div id="settings" class="tab-content">
+                <div class="card">
+                    <h2 class="text-2xl font-bold mb-6">Admin Settings</h2>
+                    <div id="settings-form" class="space-y-4 max-w-md">
+                        <div>
+                            <label for="on-time-hour" class="block mb-1 font-medium">"On Time" Hour (24h format)</label>
+                            <input type="number" id="on-time-hour" min="0" max="23" class="w-full p-2 bg-gray-700 rounded">
+                        </div>
+                        <div>
+                            <label for="on-time-minute" class="block mb-1 font-medium">"On Time" Minute</label>
+                            <input type="number" id="on-time-minute" min="0" max="59" class="w-full p-2 bg-gray-700 rounded">
+                        </div>
+                        <div>
+                            <label for="late-threshold" class="block mb-1 font-medium">"Late" Threshold (in minutes)</label>
+                            <input type="number" id="late-threshold" min="1" class="w-full p-2 bg-gray-700 rounded">
+                        </div>
+                        <button id="save-settings-btn" class="btn">Save Settings</button>
+                    </div>
+                    <div id="settings-message" class="mt-4"></div>
+                </div>
+                </div>
+                
+            <!-- Download Section -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Download Attendance Reports</h2>
+                <div class="flex items-center space-x-2">
+                    <button onclick="downloadReport('today')" class="btn">Today</button>
+                    <button onclick="downloadReport('last7days')" class="btn">Last 7 Days</button>
+                    <button onclick="downloadReport('last30days')" class="btn">Last 30 Days</button>
+                    <button onclick="downloadReport('all')" class="btn bg-purple-700 hover:bg-purple-800">All Time</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_URL = ''; // Adjust if your API is hosted elsewhere
+
+        // --- CHART INSTANCES ---
+        let attendanceChart, classChart;
+
+        // --- TAB MANAGEMENT ---
+        function switchTab(tabId, event) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-item').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+
+            if (tabId === 'dashboard') {
+                const selectedDate = document.getElementById('date-picker').value;
+                fetchDashboardData(selectedDate);
+            } else if (tabId === 'settings') {
+                loadSettings();
+            }
+        }
+
+        // --- SETTINGS MANAGEMENT ---
+        async function loadSettings() {
+            const messageEl = document.getElementById('settings-message');
+            try {
+                const response = await fetch(`${API_URL}/api/settings`);
+                if (!response.ok) throw new Error(`Network response was not ok (${response.status})`);
+                const data = await response.json();
+                if (data.success) {
+                    document.getElementById('on-time-hour').value = data.settings.on_time_hour;
+                    document.getElementById('on-time-minute').value = data.settings.on_time_minute;
+                    document.getElementById('late-threshold').value = data.settings.late_threshold_minutes;
+                    messageEl.innerHTML = '';
+                } else {
+                    throw new Error(data.message || 'Failed to parse settings.');
+                }
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                messageEl.innerHTML = `<div class="result result-error">Failed to load settings: ${error.message}</div>`;
+            }
+        }
+
+        async function saveSettings() {
+            const settings = {
+                on_time_hour: document.getElementById('on-time-hour').value,
+                on_time_minute: document.getElementById('on-time-minute').value,
+                late_threshold_minutes: document.getElementById('late-threshold').value
+            };
+            const messageEl = document.getElementById('settings-message');
+            messageEl.innerHTML = `<div class="text-blue-400">Saving...</div>`;
+            try {
+                const response = await fetch(`${API_URL}/api/settings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(settings)
+                });
+                if (!response.ok) throw new Error(`Network response was not ok (${response.status})`);
+                const data = await response.json();
+                if (data.success) {
+                    messageEl.innerHTML = `<div class="result result-success">Settings saved successfully!</div>`;
+                } else {
+                    throw new Error(data.message || 'An unknown error occurred.');
+                }
+            } catch (error) {
+                console.error('Error saving settings:', error);
+                messageEl.innerHTML = `<div class="result result-error">Failed to save settings: ${error.message}</div>`;
+            }
+        }
+
+        // --- DOWNLOAD FUNCTIONALITY ---
+        function downloadReport(reportType) {
+            window.location.href = `${API_URL}/api/download-attendance?type=${reportType}`;
+        }
+
+        // --- SEARCH FUNCTIONALITY ---
+        async function searchAttendance() {
+            const query = document.getElementById('search-input').value;
+            const downloadBtn = document.getElementById('download-search-btn');
+
+            if (!query) {
+                const selectedDate = document.getElementById('date-picker').value;
+                fetchDashboardData(selectedDate);
+                downloadBtn.classList.add('hidden');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/search-attendance?query=${encodeURIComponent(query)}`);
+                const data = await response.json();
+                if (data.success) {
+                    updateAttendanceTable(data.data);
+                    if (data.data && data.data.length > 0) {
+                        downloadBtn.classList.remove('hidden');
+                    } else {
+                        downloadBtn.classList.add('hidden');
+                    }
+            } else {
+                    downloadBtn.classList.add('hidden');
+                    throw new Error(data.message);
+                }
+            } catch (error) {
+                console.error('Error searching attendance:', error);
+                const tableBody = document.querySelector('#attendance-table tbody');
+                tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-red-400">Search failed: ${error.message}</td></tr>`;
+                downloadBtn.classList.add('hidden');
+            }
+        }
+
+        // --- DASHBOARD DATA & CHARTS ---
+        async function fetchDashboardData(date) {
+            try {
+                // Fetch attendance log for the table
+                const attendanceResponse = await fetch(`${API_URL}/api/get-attendance?date=${date}`);
+                const attendanceData = await attendanceResponse.json();
+                updateAttendanceTable(attendanceData.data || []);
+
+                // Fetch aggregated stats for the charts and cards
+                const statsResponse = await fetch(`${API_URL}/api/attendance-stats`);
+                const statsData = await statsResponse.json();
+                if (statsData.success) {
+                    updateStatCards(statsData, date);
+                    updateCharts(statsData, date);
+                }
+            } catch (error) {
+                console.error('Error fetching dashboard data:', error);
+            }
+        }
+
+        function updateAttendanceTable(records) {
+            const tableBody = document.querySelector('#attendance-table tbody');
+            tableBody.innerHTML = ''; // Clear existing data
+
+            if (!records || records.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4">No attendance records for this date.</td></tr>`;
+                return;
+            }
+
+            records.forEach(record => {
+                const row = document.createElement('tr');
+                let statusClass = '';
+                if (record.status === 'On Time') statusClass = 'status-on-time';
+                else if (record.status === 'Late') statusClass = 'status-late';
+                else if (record.status === 'Very Late') statusClass = 'status-very-late';
+                        
+                        row.innerHTML = `
+                            <td>${record.student_id}</td>
+                            <td>${record.name}</td>
+                            <td>${record.class}</td>
+                            <td>${record.time}</td>
+                            <td><span class="status-badge ${statusClass}">${record.status}</span></td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+        }
+
+        function updateStatCards(statsData, date) {
+            const statsContainer = document.getElementById('stats-cards');
+            statsContainer.innerHTML = ''; // Clear existing cards
+
+            const dayStats = statsData.daily_stats.find(d => d.date === date);
+
+            const totalPresent = dayStats ? dayStats.count : 0;
+            const onTime = dayStats ? dayStats.on_time : 0;
+            const late = dayStats ? dayStats.late : 0;
+            const veryLate = dayStats ? dayStats.very_late : 0;
+            
+            const cards = [
+                { label: 'Total Present', value: totalPresent },
+                { label: 'On Time', value: onTime },
+                { label: 'Late', value: late },
+                { label: 'Very Late', value: veryLate }
+            ];
+
+            cards.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'stat-card';
+                cardEl.innerHTML = `
+                    <div class="stat-value">${card.value}</div>
+                    <div class="stat-label">${card.label}</div>
+                `;
+                statsContainer.appendChild(cardEl);
+            });
+        }
+        
+        function updateCharts(statsData, date) {
+            const dayStats = statsData.daily_stats.find(d => d.date === date);
+
+            // Update Attendance Status Chart (Bar Chart)
+            const statusCtx = document.getElementById('attendance-chart').getContext('2d');
+            const statusLabels = ['On Time', 'Late', 'Very Late'];
+            const statusValues = dayStats ? [dayStats.on_time, dayStats.late, dayStats.very_late] : [0, 0, 0];
+
+            if (attendanceChart) attendanceChart.destroy();
+            attendanceChart = new Chart(statusCtx, {
+                type: 'bar',
+                            data: {
+                    labels: statusLabels,
+                                datasets: [{
+                        label: 'Attendance Status',
+                        data: statusValues,
+                        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { color: '#e0e0e0' } }, x: { ticks: { color: '#e0e0e0' } } }
+                }
+            });
+
+            // Update Class Distribution Chart (Pie Chart)
+            const classCtx = document.getElementById('class-chart').getContext('2d');
+            const classLabels = statsData.class_stats.map(c => c.class);
+            const classValues = statsData.class_stats.map(c => c.attendance_count);
+
+            if (classChart) classChart.destroy();
+            classChart = new Chart(classCtx, {
+                            type: 'pie',
+                            data: {
+                                labels: classLabels,
+                                datasets: [{
+                        data: classValues,
+                        backgroundColor: ['#8e44ad', '#3498db', '#2ecc71', '#e74c3c', '#f1c40f'],
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { color: '#e0e0e0' } } }
+                }
+            });
+        }
+
+        // --- INITIALIZATION ---
+        function initializeDashboard() {
+            // Set default date
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date-picker').value = today;
+
+            // Add event listeners
+            document.getElementById('date-picker').addEventListener('change', (e) => fetchDashboardData(e.target.value));
+            document.getElementById('save-settings-btn').addEventListener('click', saveSettings);
+            document.getElementById('search-btn').addEventListener('click', searchAttendance);
+            document.getElementById('clear-search-btn').addEventListener('click', () => {
+                document.getElementById('search-input').value = '';
+                const selectedDate = document.getElementById('date-picker').value;
+                fetchDashboardData(selectedDate);
+                document.getElementById('download-search-btn').classList.add('hidden');
+            });
+            document.getElementById('download-search-btn').addEventListener('click', () => {
+                const query = document.getElementById('search-input').value;
+                if (query) {
+                    window.location.href = `${API_URL}/api/download-attendance?type=all&query=${encodeURIComponent(query)}`;
+                }
+            });
+            
+            // Setup tab switching
+            document.querySelectorAll('.tab-item').forEach(item => {
+                const tabId = item.getAttribute('onclick').match(/'([^']+)'/)[1];
+                item.addEventListener('click', (event) => switchTab(tabId, event));
+            });
+
+            // Initial setup
+            const initialDate = document.getElementById('date-picker').value;
+            fetchDashboardData(initialDate);
+            loadSettings(); // Pre-load settings form
+        }
+
+        document.addEventListener('DOMContentLoaded', initializeDashboard);
+    </script>
+</body>
+</html> 

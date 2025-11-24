@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-background text-primary-dark min-h-screen;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply px-4 py-2 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-primary focus:ring-accent;
+  }
+  
+  .btn-primary {
+    @apply btn bg-accent hover:bg-accent-dark text-white;
+  }
+  
+  .btn-secondary {
+    @apply btn bg-secondary hover:bg-secondary-dark text-white;
+  }
+  
+  .btn-outline {
+    @apply btn bg-transparent border border-accent text-accent hover:bg-accent/10;
+  }
+
+  .card {
+    @apply bg-background-light rounded-xl shadow-lg p-4 transition-all duration-300;
+  }
+  
+  .input {
+    @apply bg-background-light text-primary-dark rounded-lg border-2 border-secondary px-4 py-2 focus:outline-none focus:ring-2 focus:ring-accent;
+  }
+  
+  .status-badge {
+    @apply px-3 py-1 text-xs font-semibold rounded-full;
+  }
+  
+  .status-ontime {
+    @apply status-badge bg-status-ontime/20 text-status-ontime;
+  }
+  
+  .status-late {
+    @apply status-badge bg-status-late/20 text-status-late;
+  }
+  
+  .status-verylate {
+    @apply status-badge bg-status-verylate/20 text-status-verylate;
+  }
+  
+  .status-absent {
+    @apply status-badge bg-status-absent/20 text-status-absent;
+  }
+} 

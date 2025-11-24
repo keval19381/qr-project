@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator - St. Joseph College</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary-dark: #0A0A0A;
+            --primary: #121212;
+            --primary-light: #1E1E1E;
+            --secondary-dark: #1A1A2E;
+            --secondary: #212145;
+            --secondary-light: #283050;
+            --accent-dark: #7B18F4;
+            --accent: #9333EA;
+            --accent-light: #A86CF5;
+            --status-ontime: #10B981;
+            --status-late: #F59E0B;
+            --status-verylate: #EF4444;
+            --status-absent: #6B7280;
+        }
+        body {
+            background-color: var(--primary);
+            color: white;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background-color: var(--accent);
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: var(--accent-dark);
+        }
+        .btn-secondary {
+            background-color: var(--secondary);
+            color: white;
+        }
+        .btn-secondary:hover {
+            background-color: var(--secondary-dark);
+        }
+        .card {
+            background-color: var(--primary-light);
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1rem;
+        }
+        .input {
+            background-color: var(--primary-light);
+            color: white;
+            border-radius: 0.5rem;
+            border: 2px solid var(--secondary);
+            padding: 0.5rem 1rem;
+        }
+        .input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.3);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+        }
+        th {
+            background-color: rgba(33, 33, 69, 0.2);
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            color: #d1d5db;
+        }
+        tr {
+            border-bottom: 1px solid rgba(33, 33, 69, 0.5);
+        }
+        tr:hover {
+            background-color: rgba(33, 33, 69, 0.1);
+        }
+        .qr-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: white;
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="bg-opacity-95 bg-gray-900 fixed w-full top-0 z-10 shadow-lg" style="background-color: var(--primary-light);">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center">
+                        <span class="text-purple-500 font-semibold text-lg" style="color: var(--accent);">SJC Attendance</span>
+                    </a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
+                        Home
+                    </a>
+                    <a href="/scanner" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
+                        Scanner
+                    </a>
+                    <a href="/dashboard" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
+                        Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 pt-20 pb-8 max-w-5xl">
+        <div class="text-center py-6">
+            <h1 class="text-3xl font-bold text-white mb-2">QR Code Generator</h1>
+            <p class="text-gray-400 max-w-2xl mx-auto">
+                Generate QR codes for students to use with the attendance system
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+            <!-- QR Generator Form -->
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4">Generate Single QR Code</h2>
+                <form id="qrForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Student ID</label>
+                        <input type="text" id="studentId" class="input w-full" placeholder="e.g. SJC001" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Student Name</label>
+                        <input type="text" id="studentName" class="input w-full" placeholder="e.g. John Doe" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Class</label>
+                        <input type="text" id="studentClass" class="input w-full" placeholder="e.g. BCA 1st Year" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full">Generate QR Code</button>
+                </form>
+
+                <div id="qrResult" class="mt-4 hidden">
+                    <div class="qr-container">
+                        <div id="qrcode"></div>
+                        <div class="mt-2 text-center text-black">
+                            <p id="qrStudentName" class="font-bold"></p>
+                            <p id="qrStudentId" class="text-sm"></p>
+                            <p id="qrStudentClass" class="text-sm"></p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between mt-4">
+                        <button id="downloadQR" class="btn btn-secondary">Download QR</button>
+                        <button id="resetQR" class="btn" style="background-color: rgba(239, 68, 68, 0.2); color: #EF4444;">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bulk QR Generation -->
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4">Bulk QR Generation</h2>
+                <p class="text-gray-400 mb-4">
+                    To generate QR codes in bulk, upload a CSV file with the following columns: student_id, name, class
+                </p>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-300 mb-1">CSV File</label>
+                    <input type="file" id="csvFile" accept=".csv" class="input w-full">
+                </div>
+                <div class="mb-4">
+                    <button id="downloadTemplate" class="btn btn-secondary text-sm">Download Template</button>
+                </div>
+                <button id="generateBulkQR" class="btn btn-primary w-full">Generate Bulk QR Codes</button>
+                
+                <div id="bulkResult" class="mt-4 hidden">
+                    <h3 class="font-semibold text-green-500 mb-2">QR Codes Generated Successfully</h3>
+                    <p class="text-gray-400 mb-2"><span id="generatedCount">0</span> QR codes have been generated.</p>
+                    <button id="downloadZip" class="btn btn-secondary w-full">Download All QR Codes</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Code Table Preview -->
+        <div class="card mt-6">
+            <h2 class="text-xl font-semibold mb-4">Sample QR Codes</h2>
+            <div class="overflow-x-auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Class</th>
+                            <th>QR Code</th>
+                        </tr>
+                    </thead>
+                    <tbody id="qrTableBody">
+                        <!-- Sample data will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load sample data
+            const sampleData = [
+                { student_id: 'SJC001', name: 'John Doe', class: 'BCA 1st Year' },
+                { student_id: 'SJC002', name: 'Jane Smith', class: 'BCA 1st Year' },
+                { student_id: 'SJC003', name: 'Robert Johnson', class: 'BCA 1st Year' }
+            ];
+            
+            const tableBody = document.getElementById('qrTableBody');
+            sampleData.forEach(student => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student.student_id}</td>
+                    <td>${student.name}</td>
+                    <td>${student.class}</td>
+                    <td><div class="qr-sample" data-content='${JSON.stringify(student)}'></div></td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Generate sample QR codes
+            document.querySelectorAll('.qr-sample').forEach(el => {
+                const data = el.getAttribute('data-content');
+                QRCode.toCanvas(el, data, { width: 80, margin: 0 }, function (error) {
+                    if (error) console.error(error);
+                });
+            });
+            
+            // Generate single QR code
+            const qrForm = document.getElementById('qrForm');
+            const qrResult = document.getElementById('qrResult');
+            const qrcode = document.getElementById('qrcode');
+            const qrStudentName = document.getElementById('qrStudentName');
+            const qrStudentId = document.getElementById('qrStudentId');
+            const qrStudentClass = document.getElementById('qrStudentClass');
+            const downloadQR = document.getElementById('downloadQR');
+            const resetQR = document.getElementById('resetQR');
+            
+            qrForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const studentId = document.getElementById('studentId').value;
+                const studentName = document.getElementById('studentName').value;
+                const studentClass = document.getElementById('studentClass').value;
+                
+                if (!studentId || !studentName || !studentClass) {
+                    alert('Please fill in all fields');
+                    return;
+                }
+                
+                const studentData = {
+                    student_id: studentId,
+                    name: studentName,
+                    class: studentClass
+                };
+                
+                // Display student info
+                qrStudentName.textContent = studentName;
+                qrStudentId.textContent = `ID: ${studentId}`;
+                qrStudentClass.textContent = `Class: ${studentClass}`;
+                
+                // Generate QR code - use clear method first to avoid issues
+                qrcode.innerHTML = '';
+                try {
+                    QRCode.toCanvas(qrcode, JSON.stringify(studentData), { 
+                        width: 200, 
+                        margin: 2,
+                        errorCorrectionLevel: 'H' // High error correction for better readability
+                    }, function (error, canvas) {
+                        if (error) {
+                            console.error("QR generation error:", error);
+                            alert('Error generating QR code. Please try again.');
+                        } else {
+                            qrResult.classList.remove('hidden');
+                            console.log("QR code generated successfully");
+                        }
+                    });
+                } catch (error) {
+                    console.error("Error in QR code generation:", error);
+                    alert('Failed to generate QR code. Please try again.');
+                }
+            });
+            
+            // Reset QR code
+            resetQR.addEventListener('click', function() {
+                qrForm.reset();
+                qrResult.classList.add('hidden');
+            });
+            
+            // Download QR code with student details
+            downloadQR.addEventListener('click', function() {
+                const canvas = qrcode.querySelector('canvas');
+                if (canvas) {
+                    const studentId = document.getElementById('studentId').value;
+                    const studentName = document.getElementById('studentName').value;
+                    const studentClass = document.getElementById('studentClass').value;
+                    
+                    // Create a larger canvas that includes space for text
+                    const tempCanvas = document.createElement('canvas');
+                    const ctx = tempCanvas.getContext('2d');
+                    
+                    // Set canvas size to accommodate QR code and text
+                    tempCanvas.width = canvas.width;
+                    tempCanvas.height = canvas.height + 60; // Extra space for text
+                    
+                    // Draw white background
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+                    
+                    // Draw the QR code
+                    ctx.drawImage(canvas, 0, 0);
+                    
+                    // Draw the text
+                    ctx.fillStyle = 'black';
+                    ctx.textAlign = 'center';
+                    ctx.font = 'bold 14px Arial';
+                    ctx.fillText(studentName, tempCanvas.width / 2, canvas.height + 20);
+                    ctx.font = '12px Arial';
+                    ctx.fillText(`ID: ${studentId}`, tempCanvas.width / 2, canvas.height + 35);
+                    ctx.fillText(`Class: ${studentClass}`, tempCanvas.width / 2, canvas.height + 50);
+                    
+                    // Create download link
+                    const link = document.createElement('a');
+                    link.download = `QR_${studentId}.png`;
+                    link.href = tempCanvas.toDataURL('image/png');
+                    link.click();
+                }
+            });
+            
+            // Download CSV template
+            document.getElementById('downloadTemplate').addEventListener('click', function() {
+                const template = 'student_id,name,class\nSJC001,John Doe,BCA 1st Year\nSJC002,Jane Smith,BCA 1st Year';
+                const blob = new Blob([template], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'students_template.csv';
+                a.click();
+            });
+            
+            // Bulk QR generation (simulated for client-side demo)
+            document.getElementById('generateBulkQR').addEventListener('click', function() {
+                const fileInput = document.getElementById('csvFile');
+                if (fileInput.files.length > 0) {
+                    // In a real implementation, this would process the CSV file
+                    // For demo, we'll just simulate success
+                    document.getElementById('bulkResult').classList.remove('hidden');
+                    document.getElementById('generatedCount').textContent = '15';
+                }
+            });
+            
+            // Download ZIP (simulated)
+            document.getElementById('downloadZip').addEventListener('click', function() {
+                alert('In a production environment, this would download a ZIP file with all QR codes.\n\nFor actual QR generation, please use the backend Python script.');
+            });
+        });
+    </script>
+</body>
+</html> 
